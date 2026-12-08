@@ -5,6 +5,7 @@ export interface Step {
   itemId: string;
   round: number; // 0-based set / round number
   restAfter: number;
+  endOfRound: boolean; // last step of a set/round; its rest is what follows the round
   restKind: 'set' | 'exercise'; // between sets/rounds of the same exercise or block, or before the next exercise
 }
 
@@ -31,9 +32,9 @@ export function buildSteps(items: PlanItem[]): Step[] {
       const roundItems = block.filter((it) => r < it.sets);
       roundItems.forEach((it, idx) => {
         const endOfRound = idx === roundItems.length - 1;
-        if (!endOfRound) steps.push({ itemId: it.id, round: r, restAfter: 0, restKind: 'set' });
-        else if (r < rounds - 1) steps.push({ itemId: it.id, round: r, restAfter: rest, restKind: 'set' });
-        else steps.push({ itemId: it.id, round: r, restAfter: transition, restKind: 'exercise' });
+        if (!endOfRound) steps.push({ itemId: it.id, round: r, restAfter: 0, restKind: 'set', endOfRound: false });
+        else if (r < rounds - 1) steps.push({ itemId: it.id, round: r, restAfter: rest, restKind: 'set', endOfRound: true });
+        else steps.push({ itemId: it.id, round: r, restAfter: transition, restKind: 'exercise', endOfRound: true });
       });
     }
   }
@@ -72,6 +73,15 @@ export function resumeSession(s: ActiveSession, now = Date.now()): ActiveSession
 export function currentStep(s: ActiveSession): Step | null {
   const i = nextIndex(s, s.cursor);
   return i < s.steps.length ? s.steps[i] : null;
+}
+
+/** The step whose rest follows the current one; if the rest-bearing end of the round was skipped, it still applies. */
+export function restStep(s: ActiveSession): Step | null {
+  const i = nextIndex(s, s.cursor);
+  if (i >= s.steps.length) return null;
+  let j = i;
+  while (!(s.steps[j].endOfRound ?? s.steps[j].restAfter > 0) && j + 1 < s.steps.length && s.skipped.includes(s.steps[j + 1].itemId)) j++;
+  return s.steps[j];
 }
 
 export function isLastStep(s: ActiveSession): boolean {

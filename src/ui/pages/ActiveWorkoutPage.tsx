@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { activeSeconds, currentStep, isLastStep, logSet, pauseSession, progress, resumeSession, skipExercise, undoSkip, type ActiveSession } from '../../domain/session';
+import { activeSeconds, currentStep, isLastStep, logSet, pauseSession, progress, restStep, resumeSession, skipExercise, undoSkip, type ActiveSession } from '../../domain/session';
 import { formatDuration, formatWeight } from '../../domain/units';
 import { type Exercise, type PlanItem, type SetLog } from '../../types';
 import { useApp } from '../AppContext';
@@ -138,10 +138,11 @@ export function ActiveWorkoutPage() {
   const onLog = (log: SetLog) => {
     const last = isLastStep(a);
     // Read rests from the live items so edits made during the workout apply immediately.
+    const restFrom = restStep(a)!;
     const block = buildBlocks(a.items).find((b) => b.some((i) => i.id === step!.itemId))!;
-    const restAfter = step!.restAfter === 0 ? 0 : step!.restKind === 'set' ? blockRest(block) : blockTransition(block);
+    const restAfter = restFrom.restAfter === 0 ? 0 : restFrom.restKind === 'set' ? blockRest(block) : blockTransition(block);
     commit(logSet(a, log));
-    if (!last && restAfter > 0) setRest({ seconds: restAfter, key: Date.now(), kind: step!.restKind });
+    if (!last && restAfter > 0) setRest({ seconds: restAfter, key: Date.now(), kind: restFrom.restKind });
   };
 
   const finish = async () => {

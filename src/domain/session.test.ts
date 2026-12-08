@@ -1,4 +1,4 @@
-import { buildSteps, currentStep, finishSession, isLastStep, logSet, progress, skipExercise, startSession, undoSkip } from './session';
+import { buildSteps, currentStep, restStep, finishSession, isLastStep, logSet, progress, skipExercise, startSession, undoSkip } from './session';
 import { activeSeconds, pauseSession, resumeSession } from './session';
 import { newWorkout } from './workout';
 import { computeMuscleStatus } from './fatigue';
@@ -42,6 +42,17 @@ describe('workout session', () => {
       item('b', 'hammer_curl', { sets: 1 }),
     ]);
     expect(steps.map((s) => [s.restAfter, s.restKind])).toEqual([[60, 'set'], [45, 'exercise'], [30, 'exercise']]);
+  });
+
+  it('keeps the superset rest when its last exercise is skipped', () => {
+    let s = startSession(newWorkout('W', [
+      item('a', 'db_curl', { sets: 2, setType: 'superset', group: 'A', restSec: 45 }),
+      item('b', 'db_row', { sets: 2, setType: 'superset', group: 'A', restSec: 45 }),
+    ]), 0, 'sid');
+    s = skipExercise(s, 'b');
+    expect(restStep(s)).toMatchObject({ itemId: 'b', restKind: 'set' });
+    s = logSet(s, log());
+    expect(restStep(s)).toMatchObject({ itemId: 'b', restKind: 'exercise' });
   });
 
   it('logs sets in order and finishes', () => {
