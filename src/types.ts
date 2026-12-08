@@ -47,7 +47,8 @@ export interface Exercise {
   repMin: number;
   repMax: number;
   defaultSeconds?: number; // timed / cardio
-  startKg?: number; // starting load for weighted exercises
+  startKg?: number; // starting external load
+  loadMode?: 'external'; // timed exercise uses external weight rather than bodyweight
   restSec: number;
   custom?: boolean;
   inactive?: boolean; // excluded from generated workouts; absent = active. Custom workouts can still use it

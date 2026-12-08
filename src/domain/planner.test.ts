@@ -110,6 +110,7 @@ describe('stats', () => {
   it('picks metrics by exercise kind', () => {
     expect(metricsFor(byId.get('bench_press')!)).toContain('e1rm');
     expect(metricsFor(byId.get('plank')!)).toContain('duration');
+    expect(metricsFor(byId.get('farmer_carry')!)).toEqual(['duration', 'topWeight', 'effort']);
     expect(metricsFor(byId.get('pushup')!)).toContain('maxReps');
     expect(Object.keys(METRIC_LABELS).length).toBeGreaterThan(5);
     expect(epley(100, 1)).toBe(100);

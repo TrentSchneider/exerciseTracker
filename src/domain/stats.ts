@@ -11,6 +11,7 @@ export const METRIC_LABELS: Record<Metric, string> = {
 export function metricsFor(ex: Exercise): Metric[] {
   if (ex.kind === 'weighted') return ['e1rm', 'topWeight', 'volume', 'maxReps', 'effort'];
   if (ex.kind === 'bodyweight') return ['maxReps', 'totalReps', 'topWeight', 'effort'];
+  if (ex.kind === 'timed' && ex.loadMode === 'external') return ['duration', 'topWeight', 'effort'];
   return ['duration', 'effort'];
 }
 

@@ -78,8 +78,8 @@ interface WorkHistory {
   duration: number;
 }
 
-function workHistory(entry: HistoryEntry, timed: boolean): WorkHistory | undefined {
-  const valid = entry.exercise.sets.filter((s) =>
+function workHistory(entry: HistoryEntry, timed: boolean, externalLoad = false): WorkHistory | undefined {
+  const valid = entry.exercise.sets.map((s) => externalLoad ? { ...s, bodyweight: false } : s).filter((s) =>
     Number.isFinite(s.weightKg) && s.weightKg >= 0 && Number.isFinite(s.effort) && s.effort >= 1 && s.effort <= 10 &&
     (timed ? Number.isFinite(s.durationSec) && s.durationSec > 0 : Number.isFinite(s.reps) && s.reps > 0));
   const last = valid[valid.length - 1];
@@ -145,13 +145,14 @@ export function recommend(
     ? ` (${goal === 'muscle' ? 'muscle growth' : 'strength'} goal)` : '';
   const threshold = settings.largeJumpPercent ?? 10;
   const timed = ex.kind === 'timed' || ex.kind === 'cardio' || setType === 'hiit';
+  const externalLoad = ex.kind === 'timed' && ex.loadMode === 'external';
   const defaultDuration = setType === 'hiit' ? HIIT_WORK_SEC : ex.defaultSeconds ?? 30;
   const base: Recommendation = {
     sets: 3, reps: Math.round(repMin + (repMax - repMin) / 3), weightKg: 0,
-    bodyweight: ex.kind !== 'weighted', durationSec: defaultDuration, restSec: recommendedRest(ex, setType, restScale),
+    bodyweight: ex.kind !== 'weighted' && !externalLoad, durationSec: defaultDuration, restSec: recommendedRest(ex, setType, restScale),
     reason: `No history yet — starting suggestion.${goalNote}`,
   };
-  if (ex.kind === 'weighted') base.weightKg = weights.length ? closestWeight(weights, ex.startKg ?? 10) : ex.startKg ?? 10;
+  if (ex.kind === 'weighted' || externalLoad) base.weightKg = weights.length ? closestWeight(weights, ex.startKg ?? 10) : ex.startKg ?? 10;
 
   let entries = exerciseHistory(ex.id, sessions, setType);
   let scale = 1;
@@ -163,11 +164,11 @@ export function recommend(
     borrowed = true;
     entries = entries.filter((entry) => entry.setType === entries[0].setType);
   }
-  const latestWork = workHistory(entries[0], timed);
-  const history = entries.map((entry) => workHistory(entry, timed)).filter((h): h is WorkHistory => h !== undefined);
+  const latestWork = workHistory(entries[0], timed, externalLoad);
+  const history = entries.map((entry) => workHistory(entry, timed, externalLoad)).filter((h): h is WorkHistory => h !== undefined);
   if (!latestWork) {
     if (borrowed && timed) {
-      const previous = workHistory(entries[0], false);
+      const previous = workHistory(entries[0], false, externalLoad);
       if (previous) {
         const weight = previous.weight * scale;
         return {
@@ -289,7 +290,7 @@ export function applyRecommendation(
   item: PlanItem, ex: Exercise, sessions: Session[], restScale = 1, now = Date.now(), equipment: Equipment[] = [],
   settings: ProgressionSettings = {},
 ): PlanItem {
-  if (item.manual) return item;
+  if (item.manual) return ex.kind === 'timed' && ex.loadMode === 'external' ? { ...item, bodyweight: false } : item;
   const r = recommend(ex, item.setType, sessions, restScale, now, equipment, settings);
   return {
     ...item, sets: item.sets || r.sets, reps: r.reps, weightKg: r.weightKg, bodyweight: r.bodyweight,

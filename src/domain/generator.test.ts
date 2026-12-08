@@ -48,6 +48,18 @@ describe('cardio exercises', () => {
 });
 
 describe('generateWorkout', () => {
+  it('requires the equipment used by the seeded exercise instructions', () => {
+    for (const [id, incomplete, complete] of [
+      ['bench_press', ['barbell', 'bench'], ['barbell', 'bench', 'rack']],
+      ['incline_bench', ['barbell', 'bench'], ['barbell', 'bench', 'rack']],
+      ['db_row', ['dumbbell'], ['dumbbell', 'bench']],
+      ['back_extension', [], ['back_extension_bench']],
+    ] as const) {
+      expect(hasEquipment(byId.get(id)!, new Set(incomplete))).toBe(false);
+      expect(hasEquipment(byId.get(id)!, new Set(complete))).toBe(true);
+    }
+  });
+
   it('only uses equipment the user owns', () => {
     for (const owned of [[], ['dumbbell'], ['bands', 'pullup_bar']]) {
       const { workout } = gen({ setTypes: ['regular', 'superset', 'hiit'] }, owned);

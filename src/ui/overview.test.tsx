@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { go, ownEquipment, renderApp } from '../test/ui';
-import { ACTIVE_SESSION_KEY, setSetting } from '../db/db';
-import { startSession } from '../domain/session';
+import { ACTIVE_SESSION_KEY, getSetting, setSetting } from '../db/db';
+import { startSession, type ActiveSession } from '../domain/session';
 import { newWorkout } from '../domain/workout';
+import { itemLoad } from './pages/PreviewPage';
+import { byId } from '../test/helpers';
 import type { PlanItem, SetType } from '../types';
 
 beforeEach(() => {
@@ -11,6 +13,26 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 type User = Awaited<ReturnType<typeof renderApp>>;
+
+it('logs a farmer carry as external weight and time even when resuming a legacy item', async () => {
+  const item: PlanItem = {
+    id: 'carry', exerciseId: 'farmer_carry', setType: 'regular', sets: 1, reps: 10,
+    weightKg: 20, bodyweight: true, durationSec: 40, restSec: 45,
+  };
+  expect(itemLoad(item, byId.get('farmer_carry'), 'kg')).toBe('20 kg');
+  await setSetting(ACTIVE_SESSION_KEY, startSession(newWorkout('Carry', [item]), Date.now() - 10_000));
+  const user = await renderApp('/workout');
+  const form = await screen.findByTestId('set-form');
+  expect(within(form).getByLabelText('Time done (s)')).toHaveValue(40);
+  expect(within(form).getByLabelText(/Weight/)).toBeInTheDocument();
+  expect(within(form).queryByLabelText('Used body weight')).not.toBeInTheDocument();
+  expect(within(form).queryByLabelText('Reps done')).not.toBeInTheDocument();
+  await user.click(within(form).getByRole('button', { name: 'Complete set' }));
+  await waitFor(async () => {
+    const active = await getSetting<ActiveSession | null>(ACTIVE_SESSION_KEY, null);
+    expect(active?.logs.carry[0]).toMatchObject({ weightKg: 20, bodyweight: false, durationSec: 40, reps: 0 });
+  });
+});
 
 async function suggest(user: User, chips: string[], untoggle: string[] = []) {
   await ownEquipment(user, ['Dumbbells', 'Bench', 'Barbell & Plates', 'Cable', 'Pull-up Bar', 'Resistance Bands', 'Kettlebell']);

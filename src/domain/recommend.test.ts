@@ -7,6 +7,7 @@ const bench = byId.get('bench_press')!; // 5-8 reps
 const dbCurl = byId.get('db_curl')!; // 8-12
 const pushup = byId.get('pushup')!; // 8-25
 const plank = byId.get('plank')!;
+const carry = byId.get('farmer_carry')!;
 
 describe('recommend', () => {
   it('gives a starting suggestion with no history', () => {
@@ -14,6 +15,18 @@ describe('recommend', () => {
     expect(r.weightKg).toBe(dbCurl.startKg);
     expect(r.reps).toBeGreaterThanOrEqual(dbCurl.repMin);
     expect(r.reason).toMatch(/no history/i);
+  });
+
+  it('recommends timed farmer carries using external dumbbell weight, including legacy history', () => {
+    const equipment = [{ id: 'dumbbell', name: 'Dumbbells', owned: true, weightOptionsKg: [10, 20, 22] }];
+    expect(recommend(carry, 'regular', [], 1, NOW, equipment))
+      .toMatchObject({ bodyweight: false, weightKg: 20, durationSec: 40 });
+    const history = [session('farmer_carry', [{ reps: 0, durationSec: 40, weightKg: 20, bodyweight: true, effort: 7 }], { at: NOW - DAY })];
+    expect(recommend(carry, 'regular', history, 1, NOW, equipment))
+      .toMatchObject({ bodyweight: false, weightKg: 22, durationSec: 40 });
+    expect(recommend(plank, 'regular', [], 1, NOW)).toMatchObject({ bodyweight: true, weightKg: 0, durationSec: 45 });
+    const manual = { id: 'i', exerciseId: carry.id, setType: 'regular' as const, sets: 3, reps: 10, weightKg: 20, bodyweight: true, durationSec: 40, restSec: 60, manual: true };
+    expect(applyRecommendation(manual, carry, [], 1, NOW)).toMatchObject({ bodyweight: false, weightKg: 20, durationSec: 40 });
   });
 
   it('adds a rep when the last session felt easy', () => {

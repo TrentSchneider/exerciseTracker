@@ -25,6 +25,30 @@ describe('indexeddb layer', () => {
     expect((await getAll<Exercise>('exercises')).some((e) => e.id === 'plank')).toBe(true);
   });
 
+  it('updates legacy exercise requirements without losing other edits or custom equipment choices', async () => {
+    await initDb();
+    const exercises = await getAll<Exercise>('exercises');
+    const carry = exercises.find((e) => e.id === 'farmer_carry')!;
+    const { loadMode: _loadMode, ...legacyCarry } = carry;
+    await put('exercises', { ...legacyCarry, inactive: true });
+    const row = exercises.find((e) => e.id === 'db_row')!;
+    await put('exercises', { ...row, equipment: ['dumbbell'], inactive: true });
+    const bench = exercises.find((e) => e.id === 'bench_press')!;
+    await put('exercises', { ...bench, equipment: ['barbell', 'bench'] });
+    const incline = exercises.find((e) => e.id === 'incline_bench')!;
+    await put('exercises', { ...incline, equipment: ['barbell', 'bench', 'custom'] });
+    const extension = exercises.find((e) => e.id === 'back_extension')!;
+    await put('exercises', { ...extension, equipment: [] });
+    await initDb();
+    await initDb();
+    const updated = await getAll<Exercise>('exercises');
+    expect(updated.find((e) => e.id === carry.id)).toMatchObject({ loadMode: 'external', startKg: 20, inactive: true });
+    expect(updated.find((e) => e.id === row.id)).toMatchObject({ equipment: ['dumbbell', 'bench'], inactive: true });
+    expect(updated.find((e) => e.id === bench.id)?.equipment).toEqual(['barbell', 'bench', 'rack']);
+    expect(updated.find((e) => e.id === incline.id)?.equipment).toEqual(['barbell', 'bench', 'custom']);
+    expect(updated.find((e) => e.id === extension.id)?.equipment).toEqual(['back_extension_bench']);
+  });
+
   it('persists workouts, sessions and settings', async () => {
     await initDb();
     await put('workouts', workout('w1'));

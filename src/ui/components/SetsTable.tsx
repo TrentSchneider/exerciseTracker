@@ -9,7 +9,7 @@ export const isRepBased = (ex?: Exercise) => ex?.kind !== 'timed' && ex?.kind !=
 export function formatSetValues(s: SetLog, ex: Exercise | undefined, units: Units): string {
   const parts: string[] = [];
   if (isRepBased(ex) && s.reps) parts.push(`${s.reps} reps`);
-  if (ex?.kind !== 'cardio') parts.push(s.bodyweight ? (s.weightKg ? `BW + ${formatWeight(s.weightKg, units)}` : 'Bodyweight') : formatWeight(s.weightKg, units));
+  if (ex?.kind !== 'cardio') parts.push(s.bodyweight && ex?.loadMode !== 'external' ? (s.weightKg ? `BW + ${formatWeight(s.weightKg, units)}` : 'Bodyweight') : formatWeight(s.weightKg, units));
   if (s.durationSec) parts.push(formatDuration(s.durationSec));
   return parts.join(' · ');
 }
@@ -47,7 +47,7 @@ export function SetsTable({ ex, sets, units, onSave }: {
                 <td>
                   {editing && ex?.kind !== 'cardio' ? (
                     <WeightField hideLabel label={`Set ${i + 1} weight`} kg={s.weightKg} units={units} onChange={(kg) => patch(i, { weightKg: kg })} />
-                  ) : s.bodyweight ? (s.weightKg ? `BW + ${formatWeight(s.weightKg, units)}` : 'Bodyweight') : formatWeight(s.weightKg, units)}
+                  ) : s.bodyweight && ex?.loadMode !== 'external' ? (s.weightKg ? `BW + ${formatWeight(s.weightKg, units)}` : 'Bodyweight') : formatWeight(s.weightKg, units)}
                 </td>
                 <td>
                   {editing && !reps ? (

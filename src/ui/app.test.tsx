@@ -116,7 +116,7 @@ describe('progression settings', () => {
 describe('suggest → preview → workout → history', () => {
   it('runs the full flow including swap, adjust, skip and recovery update', async () => {
     const user = await renderApp();
-    await ownEquipment(user, ['Dumbbells', 'Bench', 'Barbell & Plates', 'Cable']);
+    await ownEquipment(user, ['Dumbbells', 'Bench', 'Barbell & Plates', 'Squat Rack', 'Dip Bars', 'Cable']);
 
     await go(user, 'Workouts');
     await user.click(screen.getByRole('link', { name: 'Suggest a workout' }));

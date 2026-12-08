@@ -17,6 +17,7 @@ export const SEED_EQUIPMENT: Equipment[] = [
   { id: 'rower', name: 'Rowing Machine', owned: false },
   { id: 'ab_wheel', name: 'Ab Wheel', owned: false },
   { id: 'dip_bars', name: 'Dip Bars', owned: false },
+  { id: 'back_extension_bench', name: 'Back Extension Bench', owned: false },
 ];
 
 interface Opts {
@@ -26,6 +27,7 @@ interface Opts {
   reps?: [number, number];
   sec?: number;
   kg?: number;
+  loadMode?: 'external';
   rest?: number;
 }
 
@@ -44,6 +46,7 @@ function ex(
     repMin, repMax,
     defaultSeconds: o.sec ?? (kind === 'timed' ? 30 : kind === 'cardio' ? 60 : undefined),
     startKg: o.kg ?? (kind === 'weighted' ? 10 : undefined),
+    ...(o.loadMode ? { loadMode: o.loadMode } : {}),
     restSec: o.rest ?? defaultRest,
   };
 }
@@ -52,8 +55,8 @@ const W = 'weighted', B = 'bodyweight', T = 'timed', C = 'cardio';
 
 export const SEED_EXERCISES: Exercise[] = [
   // Chest
-  ex('bench_press', 'Barbell Bench Press', W, ['barbell', 'bench'], ['chest'], { s: ['triceps', 'shoulders_front'], reps: [5, 8], kg: 40, rest: 120 }),
-  ex('incline_bench', 'Incline Barbell Bench Press', W, ['barbell', 'bench'], ['chest'], { s: ['shoulders_front', 'triceps'], reps: [6, 10], kg: 30, rest: 120 }),
+  ex('bench_press', 'Barbell Bench Press', W, ['barbell', 'bench', 'rack'], ['chest'], { s: ['triceps', 'shoulders_front'], reps: [5, 8], kg: 40, rest: 120 }),
+  ex('incline_bench', 'Incline Barbell Bench Press', W, ['barbell', 'bench', 'rack'], ['chest'], { s: ['shoulders_front', 'triceps'], reps: [6, 10], kg: 30, rest: 120 }),
   ex('db_bench', 'Dumbbell Bench Press', W, ['dumbbell', 'bench'], ['chest'], { s: ['triceps', 'shoulders_front'], kg: 14 }),
   ex('db_incline_press', 'Incline Dumbbell Press', W, ['dumbbell', 'bench'], ['chest'], { s: ['shoulders_front', 'triceps'], kg: 12 }),
   ex('db_fly', 'Dumbbell Fly', W, ['dumbbell', 'bench'], ['chest'], { s: ['shoulders_front'], reps: [10, 15], kg: 8 }),
@@ -81,7 +84,7 @@ export const SEED_EXERCISES: Exercise[] = [
   ex('chinup', 'Chin-up', B, ['pullup_bar'], ['lats', 'biceps'], { s: ['upper_back', 'forearms'], reps: [4, 12], hiit: false }),
   ex('lat_pulldown', 'Cable Lat Pulldown', W, ['cable'], ['lats'], { s: ['biceps', 'upper_back'], kg: 30 }),
   ex('barbell_row', 'Barbell Row', W, ['barbell'], ['upper_back', 'lats'], { s: ['biceps', 'lower_back', 'shoulders_rear'], reps: [6, 10], kg: 40, rest: 120 }),
-  ex('db_row', 'One-arm Dumbbell Row', W, ['dumbbell'], ['lats', 'upper_back'], { s: ['biceps', 'shoulders_rear'], kg: 14 }),
+  ex('db_row', 'One-arm Dumbbell Row', W, ['dumbbell', 'bench'], ['lats', 'upper_back'], { s: ['biceps', 'shoulders_rear'], kg: 14 }),
   ex('chest_supported_row', 'Chest-supported Dumbbell Row', W, ['dumbbell', 'bench'], ['upper_back'], { s: ['lats', 'biceps', 'shoulders_rear'], kg: 10 }),
   ex('cable_row', 'Seated Cable Row', W, ['cable'], ['upper_back', 'lats'], { s: ['biceps', 'shoulders_rear'], kg: 30 }),
   ex('band_row', 'Band Row', W, ['bands'], ['upper_back'], { s: ['lats', 'biceps'], kg: 10, reps: [10, 20] }),
@@ -90,7 +93,7 @@ export const SEED_EXERCISES: Exercise[] = [
   ex('deadlift', 'Barbell Deadlift', W, ['barbell'], ['hamstrings', 'glutes', 'lower_back'], { s: ['traps', 'forearms', 'quads', 'upper_back'], reps: [3, 6], kg: 60, rest: 150, ss: false }),
   ex('rdl', 'Romanian Deadlift', W, ['barbell'], ['hamstrings', 'glutes'], { s: ['lower_back', 'forearms'], reps: [6, 10], kg: 40, rest: 120 }),
   ex('db_rdl', 'Dumbbell Romanian Deadlift', W, ['dumbbell'], ['hamstrings', 'glutes'], { s: ['lower_back', 'forearms'], kg: 14 }),
-  ex('back_extension', 'Back Extension', B, [], ['lower_back'], { s: ['glutes', 'hamstrings'], reps: [10, 20] }),
+  ex('back_extension', 'Back Extension', B, ['back_extension_bench'], ['lower_back'], { s: ['glutes', 'hamstrings'], reps: [10, 20] }),
   ex('superman', 'Superman Hold', T, [], ['lower_back'], { s: ['glutes'], sec: 30 }),
   // Arms
   ex('barbell_curl', 'Barbell Curl', W, ['barbell'], ['biceps'], { s: ['forearms'], kg: 20, rest: 60 }),
@@ -105,7 +108,7 @@ export const SEED_EXERCISES: Exercise[] = [
   ex('bench_dip', 'Bench Dip', B, ['bench'], ['triceps'], { s: ['chest', 'shoulders_front'], reps: [8, 20], hiit: false }),
   ex('diamond_pushup', 'Diamond Push-up', B, [], ['triceps'], { s: ['chest', 'shoulders_front'], reps: [6, 20] }),
   ex('wrist_curl', 'Wrist Curl', W, ['dumbbell'], ['forearms'], { reps: [12, 20], kg: 6, rest: 45 }),
-  ex('farmer_carry', 'Farmer Carry', T, ['dumbbell'], ['forearms', 'traps'], { s: ['abs', 'obliques'], sec: 40, ss: false, kg: 20 }),
+  ex('farmer_carry', 'Farmer Carry', T, ['dumbbell'], ['forearms', 'traps'], { s: ['abs', 'obliques'], sec: 40, ss: false, kg: 20, loadMode: 'external' }),
   // Legs
   ex('squat', 'Barbell Back Squat', W, ['barbell', 'rack'], ['quads', 'glutes'], { s: ['hamstrings', 'lower_back', 'adductors', 'abs'], reps: [5, 8], kg: 50, rest: 150, ss: false }),
   ex('front_squat', 'Barbell Front Squat', W, ['barbell', 'rack'], ['quads'], { s: ['glutes', 'abs', 'upper_back'], reps: [5, 8], kg: 40, rest: 150, ss: false }),

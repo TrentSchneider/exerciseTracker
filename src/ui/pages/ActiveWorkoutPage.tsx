@@ -37,7 +37,8 @@ function SetForm({ item, lastLog, paused, onLog, onSkip }: {
   const repBased = (ex.kind === 'weighted' || ex.kind === 'bodyweight') && item.setType !== 'hiit';
   const [reps, setReps] = useState(lastLog?.reps ?? item.reps);
   const [weightKg, setWeightKg] = useState(lastLog?.weightKg ?? item.weightKg);
-  const [bodyweight, setBodyweight] = useState(lastLog?.bodyweight ?? item.bodyweight);
+  const externalLoad = ex.kind === 'timed' && ex.loadMode === 'external';
+  const [bodyweight, setBodyweight] = useState(externalLoad ? false : lastLog?.bodyweight ?? item.bodyweight);
   const [duration, setDuration] = useState(item.durationSec);
   const [effort, setEffort] = useState(lastLog?.effort ?? 7);
   const autoAdvance = item.setType === 'hiit' && !!app.settings.hiitAutoAdvance;
@@ -64,7 +65,7 @@ function SetForm({ item, lastLog, paused, onLog, onSkip }: {
           <WeightField label={bodyweight ? 'Added weight' : 'Weight'} kg={weightKg} units={app.settings.units} onChange={setWeightKg} />
         )}
       </div>
-      {ex.kind !== 'cardio' && (
+      {ex.kind !== 'cardio' && !externalLoad && (
         <label className="check">
           <input
             type="checkbox" checked={bodyweight}
@@ -235,7 +236,7 @@ export function ActiveWorkoutPage() {
             {rest && 'Up next: '}
             {item.setType === 'regular' ? 'Set' : 'Round'} {step.round + 1} of {item.sets} — target{' '}
             {ex.kind === 'timed' || ex.kind === 'cardio' || item.setType === 'hiit' ? `${item.durationSec}s` : `${item.reps} reps`}
-            {ex.kind !== 'cardio' && (item.bodyweight ? (item.weightKg ? ` @ BW + ${formatWeight(item.weightKg, app.settings.units)}` : ' @ bodyweight') : ` @ ${formatWeight(item.weightKg, app.settings.units)}`)}
+            {ex.kind !== 'cardio' && (item.bodyweight && ex.loadMode !== 'external' ? (item.weightKg ? ` @ BW + ${formatWeight(item.weightKg, app.settings.units)}` : ' @ bodyweight') : ` @ ${formatWeight(item.weightKg, app.settings.units)}`)}
           </p>
           {rest ? (
             <div className="active-controls" key={`rest-${rest.key}`}>

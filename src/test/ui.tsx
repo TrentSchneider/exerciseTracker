@@ -21,7 +21,7 @@ function within_nav(name: string) {
 
 export async function ownEquipment(user: ReturnType<typeof userEvent.setup>, names: string[]) {
   await go(user, 'Equipment');
-  for (const n of names) await user.click(await screen.findByRole('checkbox', { name: new RegExp(n, 'i') }));
+  for (const n of names) await user.click(await screen.findByRole('checkbox', { name: new RegExp(`^${n}`, 'i') }));
 }
 
 export { getAll, getSetting, waitFor };

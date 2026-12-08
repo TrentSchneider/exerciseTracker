@@ -95,7 +95,7 @@ export function EquipmentPage() {
   return (
     <section className="stack">
       <h1>My equipment</h1>
-      <p className="muted">Workouts are suggested and swapped using only the equipment you check here. Bodyweight exercises are always available.</p>
+      <p className="muted">Workouts are suggested and swapped using only the equipment you check here. Exercises with no required equipment are always available.</p>
       <ul className="list">
         {app.equipment.map((e) => (
           <li key={e.id}>

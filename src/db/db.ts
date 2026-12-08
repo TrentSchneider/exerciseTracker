@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import { SEED_EQUIPMENT, SEED_EXERCISES } from '../data/seed';
-import type { Settings } from '../types';
+import type { Exercise, Settings } from '../types';
 
 export const DB_NAME = 'workout-tracker';
 export const DB_VERSION = 1;
@@ -58,14 +58,39 @@ export async function deleteSetting(key: string): Promise<void> {
   await (await getDb()).delete('settings', key);
 }
 
-/** Adds any missing built-in equipment/exercises; existing rows are never overwritten. Built-ins can't be deleted. */
+const LEGACY_EQUIPMENT: Record<string, string[]> = {
+  bench_press: ['barbell', 'bench'],
+  incline_bench: ['barbell', 'bench'],
+  db_row: ['dumbbell'],
+  back_extension: [],
+};
+
+/** Adds missing built-ins and updates unchanged legacy requirements. */
 export async function initDb(): Promise<void> {
   const db = await getDb();
   const tx = db.transaction(['equipment', 'exercises', 'settings'], 'readwrite');
   const existingEq = new Set((await tx.objectStore('equipment').getAllKeys()) as string[]);
-  const existingEx = new Set((await tx.objectStore('exercises').getAllKeys()) as string[]);
+  const exercises = tx.objectStore('exercises');
+  const existingEx = new Map<string, Exercise>((await exercises.getAll()).map((e: Exercise) => [e.id, e]));
   for (const e of SEED_EQUIPMENT) if (!existingEq.has(e.id)) await tx.objectStore('equipment').put(e);
-  for (const e of SEED_EXERCISES) if (!existingEx.has(e.id)) await tx.objectStore('exercises').put(e);
+  for (const e of SEED_EXERCISES) {
+    const existing = existingEx.get(e.id);
+    if (!existing) {
+      await exercises.put(e);
+      continue;
+    }
+    if (existing.custom) continue;
+    const legacy = LEGACY_EQUIPMENT[e.id];
+    const updateEquipment = legacy && JSON.stringify(existing.equipment) === JSON.stringify(legacy);
+    const updateLoad = e.id === 'farmer_carry' && existing.kind === 'timed' && !existing.loadMode;
+    if (updateEquipment || updateLoad) {
+      await exercises.put({
+        ...existing,
+        ...(updateEquipment ? { equipment: e.equipment } : {}),
+        ...(updateLoad ? { loadMode: e.loadMode, startKg: existing.startKg ?? e.startKg } : {}),
+      });
+    }
+  }
   if (!(await tx.objectStore('settings').get('settings'))) await tx.objectStore('settings').put({ key: 'settings', value: DEFAULT_SETTINGS });
   await tx.done;
 }

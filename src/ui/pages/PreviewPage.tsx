@@ -14,7 +14,9 @@ import { WorkoutOverview } from '../components/WorkoutOverview';
 import { NumberField, SET_TYPE_LABELS, WeightField } from '../components/Fields';
 
 export function itemLoad(item: PlanItem, ex: Exercise | undefined, units: 'lb' | 'kg'): string {
-  if (ex && (ex.kind === 'timed' || ex.kind === 'cardio')) return item.weightKg > 0 ? `+${formatWeight(item.weightKg, units)}` : '';
+  if (ex && (ex.kind === 'timed' || ex.kind === 'cardio')) {
+    return item.weightKg > 0 ? `${item.bodyweight && ex.loadMode !== 'external' ? '+' : ''}${formatWeight(item.weightKg, units)}` : '';
+  }
   if (item.bodyweight) return item.weightKg > 0 ? `Bodyweight + ${formatWeight(item.weightKg, units)}` : 'Bodyweight';
   return formatWeight(item.weightKg, units);
 }
