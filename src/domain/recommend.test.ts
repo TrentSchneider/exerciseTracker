@@ -293,7 +293,19 @@ describe('recommend', () => {
     expect(hiit.reason).toMatch(/adjusted from regular/);
   });
 
-  it('ignores skipped exercises in history', () => {
+  it('ignores skipped sets but keeps completed sets from a partially skipped exercise', () => {
+    const skipped = session('db_curl', [], { at: NOW - DAY, skipped: true });
+    const partial = session('db_curl', [{ reps: 12, weightKg: 8, effort: 7 }], { at: NOW - 2 * DAY, skipped: true });
+    const s = [skipped, partial];
+    expect(exerciseHistory('db_curl', s)).toHaveLength(1);
+    expect(exerciseHistory('db_curl', s)[0].exercise.sets).toHaveLength(1);
+    const recommendation = recommend(dbCurl, 'regular', s, 1, NOW);
+    expect(recommendation.weightKg).toBeGreaterThan(8);
+    expect(recommendation.reps).toBe(dbCurl.repMin);
+    expect(recommendation.reason).toMatch(/increasing weight/i);
+  });
+
+  it('does not use a fully skipped exercise in history', () => {
     const s = [session('db_curl', [], { at: NOW - 2 * DAY, skipped: true })];
     expect(exerciseHistory('db_curl', s)).toHaveLength(0);
     expect(recommend(dbCurl, 'regular', s, 1, NOW).reason).toMatch(/no history/i);

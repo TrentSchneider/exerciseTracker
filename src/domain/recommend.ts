@@ -27,12 +27,12 @@ export interface HistoryEntry {
   exercise: SessionExercise;
 }
 
-/** Completed (non-skipped, at least one set) entries for an exercise, newest first. */
+/** Entries with completed sets for an exercise, newest first. */
 export function exerciseHistory(exerciseId: string, sessions: Session[], setType?: SetType): HistoryEntry[] {
   const out: HistoryEntry[] = [];
   for (const s of sessions) {
     for (const se of s.exercises) {
-      if (se.exerciseId !== exerciseId || se.skipped || se.sets.length === 0) continue;
+      if (se.exerciseId !== exerciseId || se.sets.length === 0) continue;
       if (setType && se.setType !== setType) continue;
       out.push({ at: se.sets[se.sets.length - 1].at, setType: se.setType, exercise: se });
     }
