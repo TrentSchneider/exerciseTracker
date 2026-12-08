@@ -26,6 +26,34 @@ async function expectLayoutFits(page: Page) {
   expect(problems).toEqual([]);
 }
 
+for (const width of [320, 375, 480, 500, 800]) {
+  test(`workout scheduling controls do not overlap at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('./#/suggest');
+    await page.getByRole('button', { name: 'Suggest workout' }).click();
+    const date = page.getByLabel('Schedule on');
+    const add = page.getByRole('button', { name: 'Add to planner' });
+    await expect(date).toBeVisible();
+    await add.scrollIntoViewIfNeeded();
+    const [dateBounds, buttonBounds] = await Promise.all([date.boundingBox(), add.boundingBox()]);
+    expect(dateBounds).not.toBeNull();
+    expect(buttonBounds).not.toBeNull();
+    expect(
+      dateBounds!.x + dateBounds!.width <= buttonBounds!.x ||
+      buttonBounds!.x + buttonBounds!.width <= dateBounds!.x ||
+      dateBounds!.y + dateBounds!.height <= buttonBounds!.y ||
+      buttonBounds!.y + buttonBounds!.height <= dateBounds!.y,
+    ).toBe(true);
+    if (width <= 480) {
+      expect(buttonBounds!.y).toBeGreaterThanOrEqual(dateBounds!.y + dateBounds!.height);
+    }
+    await expectLayoutFits(page);
+    await date.fill('2026-12-10');
+    await add.click();
+    await expect(page.getByRole('status')).toHaveText('Scheduled for 2026-12-10.');
+  });
+}
+
 for (const width of [320, 375, 480]) {
   test.describe(`responsive at ${width}px`, () => {
     test.use({ viewport: { width, height: 640 } });

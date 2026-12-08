@@ -136,7 +136,7 @@ export function PreviewPage() {
         <button type="button" onClick={save}>Save workout</button>
         <button type="button" onClick={() => nav('/build')}>Edit exercises</button>
       </div>
-      <div className="row wrap">
+      <div className="row wrap schedule-controls">
         <label className="field inline"><span>Schedule on</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
