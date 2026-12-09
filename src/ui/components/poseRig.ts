@@ -106,6 +106,10 @@ export const POSES: Record<PoseKey, [Spec, Spec]> = {
   press: [{ W: [35, 15], bar: true }, { W: [31, -6], bar: true }],
   curl: [{ bar: true }, { W: [38, 17], bar: true }],
   pushdown: [{ W: [37, 17], bar: true }, { W: [33, 40], bar: true }],
+  pike: [
+    { P: [24, 28], a: 52, F: [38, FLOOR], W: [24, FLOOR] },
+    { P: [24, 28], a: 52, F: [38, FLOOR], W: [24, 48] },
+  ],
   overhead: [{ W: [23, 13], bar: true }, { W: [31, -6], bar: true }],
   lateral: [
     { front: true, ...FRONT_FEET, W: [26, 70], W2: [34, 70], bar: true },
@@ -121,6 +125,10 @@ export const POSES: Record<PoseKey, [Spec, Spec]> = {
   calf: [{}, { P: [30, 30.5], F: [30, 54], toe: [4, 3.5] }],
   chop: [{ a: -8, W: [42, 2], bar: true }, { a: 28, P: [28, 35], W: [20, 44], bar: true }],
   squat: [{ W: [38, 22] }, { P: [17, 41], a: 38, W: [36, 26] }],
+  thruster: [
+    { W: [38, 22] },
+    { P: [17, 41], a: 38, W: [31, -6], bar: true },
+  ],
   lunge: [
     { F: [36, FLOOR], F2: [24, FLOOR] },
     { P: [30, 44], F: [40, FLOOR], F2: [17, 56] },
@@ -131,6 +139,14 @@ export const POSES: Record<PoseKey, [Spec, Spec]> = {
     { P: [30, 38], F: [27, 56], W: [30, 1], bar: true },
     { P: [30, 29], F: [28, 50], W: [32, -1], bar: true },
   ],
+  invertedRow: [
+    { flip: true, P: [34, 48], a: -90, F: [58, FLOOR], W: [18, 16] },
+    { flip: true, P: [34, 48], a: -90, F: [58, FLOOR], W: [28, 34] },
+  ],
+  hangingLegRaise: [
+    { P: [30, 38], F: [27, 56], W: [30, 1], bar: true },
+    { P: [30, 38], F: [30, 18], W: [30, 1], bar: true },
+  ],
   bench: [
     { P: [34, 54], a: -90, F: [46, FLOOR], W: [16, 36], bar: true },
     { P: [34, 54], a: -90, F: [46, FLOOR], W: [22, 44], bar: true },
@@ -140,6 +156,10 @@ export const POSES: Record<PoseKey, [Spec, Spec]> = {
     { flip: true, P: [35, 53.4], a: -80, F: [58, FLOOR], W: [20, FLOOR] },
   ],
   plank: [PUSHUP_TOP, { ...PUSHUP_TOP, F2: [58, 44] }],
+  sidePlank: [
+    { flip: true, P: [34, 54], a: -90, F: [56, FLOOR], W: [18, 54] },
+    { flip: true, P: [34, 54], a: -90, F: [56, 46], W: [18, 46] },
+  ],
   hold: [
     { flip: true, P: [32, 54], a: -90, F: [56, 56], W: [-6, 54] },
     { flip: true, P: [32, 54], a: -80, F: [56, 47], W: [-6, 48] },
@@ -159,6 +179,10 @@ export const POSES: Record<PoseKey, [Spec, Spec]> = {
   run: [
     { a: 8, F: [38, 50], F2: [18, 53], W: [40, 22], W2: [21, 24] },
     { a: 8, F: [18, 53], F2: [38, 50], W: [21, 24], W2: [40, 22] },
+  ],
+  bike: [
+    { front: true, P: [30, 38], F: [44, 52], F2: [22, 48], W: [28, 26], W2: [40, 26] },
+    { front: true, P: [30, 38], F: [22, 48], F2: [44, 52], W: [28, 26], W2: [40, 26] },
   ],
   jack: [
     { front: true, ...FRONT_FEET, W: [24, 70], W2: [36, 70] },

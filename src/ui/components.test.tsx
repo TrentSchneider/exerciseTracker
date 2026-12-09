@@ -5,6 +5,7 @@ import { LineChart } from './components/LineChart';
 import { BodyDiagram } from './components/BodyDiagram';
 import { ExerciseGuide } from './components/ExerciseGuide';
 import { EXERCISE_PHOTO_IDS } from '../data/exerciseImages';
+import { guidanceFor } from '../data/guidance';
 import { SEED_EXERCISES } from '../data/seed';
 import { MUSCLES, type MuscleId } from '../types';
 
@@ -112,6 +113,27 @@ describe('BodyDiagram', () => {
 
 describe('ExerciseGuide visuals', () => {
   const ex = (id: string) => SEED_EXERCISES.find((e) => e.id === id)!;
+  it('uses movement-specific poses for distinct fallbacks', () => {
+    const poses = Object.fromEntries([
+      'band_chest_press',
+      'pike_pushup',
+      'inverted_row',
+      'hanging_leg_raise',
+      'thruster',
+      'side_plank',
+      'bike_ride',
+    ].map((id) => [id, guidanceFor(ex(id)).pose]));
+
+    expect(poses).toEqual({
+      band_chest_press: 'press',
+      pike_pushup: 'pike',
+      inverted_row: 'invertedRow',
+      hanging_leg_raise: 'hangingLegRaise',
+      thruster: 'thruster',
+      side_plank: 'sidePlank',
+      bike_ride: 'bike',
+    });
+  });
   it('shows photos when available, and falls back to the drawn figure on error', () => {
     const { container } = render(<ExerciseGuide ex={ex('bench_press')} />);
     const imgs = container.querySelectorAll('img.photo');
