@@ -6,6 +6,7 @@ import { BodyDiagram } from './components/BodyDiagram';
 import { ExerciseGuide } from './components/ExerciseGuide';
 import { EXERCISE_PHOTO_IDS } from '../data/exerciseImages';
 import { guidanceFor } from '../data/guidance';
+import { POSES } from './components/poseRig';
 import { SEED_EXERCISES } from '../data/seed';
 import { MUSCLES, type MuscleId } from '../types';
 
@@ -122,17 +123,37 @@ describe('ExerciseGuide visuals', () => {
       'thruster',
       'side_plank',
       'bike_ride',
+      'lat_pulldown',
+      'chest_supported_row',
+      'wall_sit',
+      'leg_curl_band',
     ].map((id) => [id, guidanceFor(ex(id)).pose]));
 
     expect(poses).toEqual({
-      band_chest_press: 'press',
+      band_chest_press: 'chestPress',
       pike_pushup: 'pike',
       inverted_row: 'invertedRow',
       hanging_leg_raise: 'hangingLegRaise',
       thruster: 'thruster',
       side_plank: 'sidePlank',
       bike_ride: 'bike',
+      lat_pulldown: 'latPulldown',
+      chest_supported_row: 'supportedRow',
+      wall_sit: 'wallSit',
+      leg_curl_band: 'legCurl',
     });
+  });
+  it('has a verified local pose or an explicit unavailable state for every seeded exercise', () => {
+    for (const exercise of SEED_EXERCISES) {
+      const { pose } = guidanceFor(exercise);
+      expect(pose === null || POSES[pose]).toBeTruthy();
+    }
+  });
+  it('provides a fallback drawing for every photo-less seed except the unsupported burpee sequence', () => {
+    for (const exercise of SEED_EXERCISES.filter((item) => !EXERCISE_PHOTO_IDS.has(item.id))) {
+      if (exercise.id === 'burpee') expect(guidanceFor(exercise).pose).toBeNull();
+      else expect(guidanceFor(exercise).pose).not.toBeNull();
+    }
   });
   it('shows photos when available, and falls back to the drawn figure on error', () => {
     const { container } = render(<ExerciseGuide ex={ex('bench_press')} />);
@@ -143,10 +164,23 @@ describe('ExerciseGuide visuals', () => {
     expect(container.querySelectorAll('img.photo')).toHaveLength(0);
     expect(container.querySelectorAll('svg.stick')).toHaveLength(2);
   });
-  it('uses drawn figures for exercises without photos and labels primary/secondary muscles', () => {
-    const { container } = render(<ExerciseGuide ex={{ ...ex('plank'), id: 'custom_x', custom: true }} />);
+  it('shows contextual drawings for exercises without photos and labels muscles', () => {
+    const { container } = render(<ExerciseGuide ex={ex('band_chest_press')} />);
     expect(container.querySelectorAll('svg.stick')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-context="band"]')).toHaveLength(2);
     expect(screen.getByText(/Primary:/)).toBeInTheDocument();
+  });
+  it('uses the unavailable state when a photo fails and there is no verified pose', () => {
+    const { container } = render(<ExerciseGuide ex={ex('russian_twist')} />);
+    fireEvent.error(container.querySelector('img.photo')!);
+    expect(container.querySelectorAll('img.photo')).toHaveLength(0);
+    expect(container.querySelectorAll('svg.stick')).toHaveLength(0);
+    expect(screen.getByRole('status')).toHaveTextContent('No verified illustration available.');
+  });
+  it('does not guess a movement illustration for an unknown custom exercise', () => {
+    const { container } = render(<ExerciseGuide ex={{ ...ex('plank'), id: 'custom_x', custom: true }} />);
+    expect(container.querySelectorAll('svg.stick')).toHaveLength(0);
+    expect(screen.getByRole('status')).toHaveTextContent('No verified illustration available.');
   });
   it('highlights primary and secondary muscles with different colours', () => {
     const { container } = render(<ExerciseGuide ex={ex('bench_press')} />);

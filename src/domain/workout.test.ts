@@ -124,5 +124,6 @@ describe('exercise guidance', () => {
     const g = guidanceFor({ id: 'custom_x', name: 'My Move', kind: 'timed' }, ['Abs']);
     expect(g.description).toContain('My Move');
     expect(g.steps.length).toBeGreaterThan(0);
+    expect(g.pose).toBeNull();
   });
 });

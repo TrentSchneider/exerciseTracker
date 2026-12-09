@@ -1014,6 +1014,17 @@ fieldset.plain.active-exercise-list {
   border-radius: var(--radius);
   color: var(--text);
 }
+.visual-unavailable {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
 .visuals .muscle-fig {
   flex: 2 1 12rem;
   max-width: 18rem;

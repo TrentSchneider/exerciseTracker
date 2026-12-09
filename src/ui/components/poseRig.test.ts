@@ -39,6 +39,17 @@ describe('pose rig', () => {
     expect(plank.W[0]).toBeLessThan(plank.P[0]);
   });
 
+  it('shows the squat-to-overhead sequence in a thruster and a static wall sit', () => {
+    const [thrusterStart, thrusterFinish] = POSES.thruster.map(solve);
+    expect(thrusterStart.P[1]).toBeGreaterThan(thrusterFinish.P[1]);
+    expect(thrusterFinish.W[1]).toBeLessThan(thrusterStart.W[1]);
+
+    const [wallSitStart, wallSitFinish] = POSES.wallSit.map(solve);
+    expect(wallSitStart.P).toEqual(wallSitFinish.P);
+    expect(wallSitStart.K).toEqual(wallSitFinish.K);
+    expect(wallSitStart.context?.kind).toBe('wall');
+  });
+
   it('keeps feet near the floor', () => {
     for (const { s, key } of all) {
       expect(s.F[1], key).toBeLessThanOrEqual(FLOOR + 1);
