@@ -1,9 +1,61 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImportError, analyzeImport, applyImport, exportData, parseImport, type ExportFile, type ImportImpact } from '../../db/exportImport';
 import { useApp } from '../AppContext';
 import { NumberField, WeightField } from '../components/Fields';
 import type { ProgressionGoal } from '../../types';
 import { Modal } from '../components/Modal';
+
+function WeeklyGoalsSettings() {
+  const app = useApp();
+  const [workouts, setWorkouts] = useState(String(app.settings.weeklyWorkoutGoal ?? ''));
+  const [sets, setSets] = useState(String(app.settings.weeklySetGoal ?? ''));
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setWorkouts(String(app.settings.weeklyWorkoutGoal ?? ''));
+    setSets(String(app.settings.weeklySetGoal ?? ''));
+  }, [app.settings.weeklyWorkoutGoal, app.settings.weeklySetGoal]);
+
+  const save = async () => {
+    const parse = (value: string) => value.trim() === '' ? undefined : /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+    const weeklyWorkoutGoal = parse(workouts);
+    const weeklySetGoal = parse(sets);
+    if ([weeklyWorkoutGoal, weeklySetGoal].some((value) => value !== undefined && (!Number.isSafeInteger(value) || value < 1))) {
+      setMessage('');
+      setError('Enter positive whole numbers, or leave a goal blank to turn it off.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      await app.updateSettings({ weeklyWorkoutGoal, weeklySetGoal });
+      setMessage('Weekly goals saved.');
+    } catch {
+      setError('Could not save weekly goals. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="card stack" onSubmit={(event) => { event.preventDefault(); void save(); }} noValidate>
+      <h2>Weekly training goals</h2>
+      <p className="hint">Optional. Leave either field blank to turn that goal off. Weeks run Sunday through Saturday in your local time; targets are not prorated for partial weeks.</p>
+      <label className="field"><span>Completed workouts per week</span>
+        <input type="text" inputMode="numeric" value={workouts} onChange={(event) => setWorkouts(event.target.value)} />
+      </label>
+      <label className="field"><span>Logged sets per week</span>
+        <input type="text" inputMode="numeric" value={sets} onChange={(event) => setSets(event.target.value)} />
+      </label>
+      <button type="submit" disabled={saving}>Save weekly goals</button>
+      {message && <p role="status" className="ok">{message}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
+    </form>
+  );
+}
 
 export function SettingsPage() {
   const app = useApp();
@@ -129,6 +181,7 @@ export function SettingsPage() {
         {isCustomJump && <NumberField label="Custom large jump threshold (%)" value={jumpPercent} min={1} max={30} step={0.1} onChange={(largeJumpPercent) => { void app.updateSettings({ largeJumpPercent }); }} />}
         <p className="hint">Larger jumps require extra practice. Jumps above 30% are not suggested automatically.</p>
       </div>
+      <WeeklyGoalsSettings />
       <div className="card stack">
         <h2>Home</h2>
         <label className="check">

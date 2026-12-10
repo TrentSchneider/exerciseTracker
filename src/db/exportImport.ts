@@ -42,6 +42,14 @@ export function parseImport(text: string): ExportFile {
         settings.largeJumpPercent < 1 || settings.largeJumpPercent > 30)) {
       throw new ImportError('The large weight jump threshold must be between 1% and 30%.');
     }
+    for (const key of ['weeklyWorkoutGoal', 'weeklySetGoal']) {
+      if (settings[key] !== undefined && (!Number.isSafeInteger(settings[key]) || settings[key] < 1)) {
+        throw new ImportError('Weekly goals must be positive whole numbers.');
+      }
+      if (settings.useCheckInsForSuggestions !== undefined && typeof settings.useCheckInsForSuggestions !== 'boolean') {
+        throw new ImportError('The check-in suggestion preference is invalid.');
+      }
+    }
   }
   for (const s of DATA_STORES) {
     const rows = json.data[s] ?? [];
@@ -49,6 +57,18 @@ export function parseImport(text: string): ExportFile {
       throw new ImportError(`The "${s}" section of the export is malformed.`);
     }
     json.data[s] = rows;
+  }
+  const dates = new Set<string>();
+  for (const row of json.data.checkIns) {
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(row.id) &&
+      !Number.isNaN(Date.parse(`${row.id}T00:00:00Z`)) &&
+      new Date(`${row.id}T00:00:00Z`).toISOString().slice(0, 10) === row.id;
+    const validScore = (value: unknown) => value === undefined || (Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 5);
+    if (!validDate || dates.has(row.id) || !validScore(row.readiness) || !validScore(row.soreness) ||
+      (row.readiness === undefined && row.soreness === undefined)) {
+      throw new ImportError('The check-ins section is malformed.');
+    }
+    dates.add(row.id);
   }
   return json as ExportFile;
 }

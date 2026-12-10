@@ -4,7 +4,7 @@ import { ACTIVE_SESSION_KEY, BACKUP_STATUS_KEY, DEFAULT_SETTINGS, deleteSetting,
 import type { BackupStatus } from '../domain/backup';
 import { computeMuscleStatus, type MuscleStatus } from '../domain/fatigue';
 import { finishSession, type ActiveSession } from '../domain/session';
-import type { Equipment, Exercise, MuscleId, PlanEntry, Routine, Session, Settings, Workout } from '../types';
+import type { Equipment, Exercise, MuscleId, PlanEntry, ReadinessCheckIn, Routine, Session, Settings, Workout } from '../types';
 import { uid } from '../domain/units';
 
 export interface AppState {
@@ -18,12 +18,15 @@ export interface AppState {
   routines: Routine[];
   plans: PlanEntry[];
   sessions: Session[];
+  checkIns: ReadinessCheckIn[];
   active: ActiveSession | null;
   draft: Workout | null;
   status: Record<MuscleId, MuscleStatus>;
   owned: Set<string>;
   exerciseById: Map<string, Exercise>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  saveCheckIn: (entry: ReadinessCheckIn) => Promise<void>;
+  deleteCheckIn: (date: string) => Promise<void>;
   setEquipmentOwned: (id: string, owned: boolean) => Promise<void>;
   setEquipmentWeightOptions: (id: string, weightOptionsKg: number[]) => Promise<void>;
   addEquipment: (name: string) => Promise<void>;
@@ -60,6 +63,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [plans, setPlans] = useState<PlanEntry[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [checkIns, setCheckIns] = useState<ReadinessCheckIn[]>([]);
   const [active, setActiveState] = useState<ActiveSession | null>(null);
   const [draft, setDraft] = useState<Workout | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -67,7 +71,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     await initDb();
-    const [s, backup, eq, ex, wo, ro, pl, se, act] = await Promise.all([
+    const [s, backup, eq, ex, wo, ro, pl, se, check, act] = await Promise.all([
       getSetting<Settings>('settings', DEFAULT_SETTINGS),
       getSetting<BackupStatus>(BACKUP_STATUS_KEY, {}),
       getAll<Equipment>('equipment'),
@@ -76,6 +80,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getAll<Routine>('routines'),
       getAll<PlanEntry>('plans'),
       getAll<Session>('sessions'),
+      getAll<ReadinessCheckIn>('checkIns'),
       getSetting<ActiveSession | null>(ACTIVE_SESSION_KEY, null),
     ]);
     setSettings({ ...DEFAULT_SETTINGS, ...s });
@@ -86,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRoutines(ro);
     setPlans(pl);
     setSessions(se.sort((a, b) => b.completedAt - a.completedAt));
+    setCheckIns(check);
     setActiveState(act);
     setReady(true);
   }, []);
@@ -104,7 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     list.some((x) => x.id === v.id) ? list.map((x) => (x.id === v.id ? v : x)) : [...list, v];
 
   const value: AppState = {
-    ready, settings, backupStatus, equipment, exercises, workouts, routines, plans, sessions, active, draft, status, owned,
+    ready, settings, backupStatus, equipment, exercises, workouts, routines, plans, sessions, checkIns, active, draft, status, owned,
     exerciseById, reload, setDraft,
     updateBackupStatus: async (next) => {
       await setSetting(BACKUP_STATUS_KEY, next);
@@ -114,6 +120,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const next = { ...settings, ...patch };
       await setSetting('settings', next);
       setSettings(next);
+    },
+    saveCheckIn: async (entry) => {
+      await put('checkIns', entry);
+      setCheckIns((list) => upsert(list, entry));
+    },
+    deleteCheckIn: async (date) => {
+      await remove('checkIns', date);
+      setCheckIns((list) => list.filter((entry) => entry.id !== date));
     },
     setEquipmentOwned: async (id, o) => {
       const e = equipment.find((x) => x.id === id);

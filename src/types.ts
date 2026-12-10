@@ -64,6 +64,15 @@ export interface Settings {
   hiitAutoAdvance?: boolean; // HIIT work timer ending logs the exercise and moves on
   progressionGoal?: ProgressionGoal;
   largeJumpPercent?: number;
+  weeklyWorkoutGoal?: number;
+  weeklySetGoal?: number;
+  useCheckInsForSuggestions?: boolean;
+}
+
+export interface ReadinessCheckIn {
+  id: string; // local calendar date, YYYY-MM-DD
+  readiness?: number; // 1 (low) to 5 (high)
+  soreness?: number; // 1 (none) to 5 (high)
 }
 
 export interface PlanItem {

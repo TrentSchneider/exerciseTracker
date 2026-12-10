@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('check-ins persist and influence suggestions offline', async ({ page, context }) => {
+  await page.goto('./');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await context.setOffline(true);
+  await page.getByLabel('Overall soreness').selectOption('4');
+  await page.getByRole('button', { name: "Save today's check-in" }).click();
+  await expect(page.getByText("Today's check-in saved.")).toBeVisible();
+  await page.getByRole('checkbox', { name: /Use today's check-in/ }).click();
+  await expect(page.getByRole('checkbox', { name: /Use today's check-in/ })).toBeChecked();
+  await page.reload();
+  await expect(page.getByLabel('Overall soreness')).toHaveValue('4');
+  await expect(page.getByRole('checkbox', { name: /Use today's check-in/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Quick suggested workout' }).click();
+  await expect(page.getByText(/check-in capped/)).toBeVisible();
+});
+
 test('loads, shows body diagram, and runs a suggested workout end to end', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
@@ -89,6 +107,20 @@ test('persists data in IndexedDB across reloads', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: /Dumbbells/ })).toBeChecked();
   await page.reload();
   await expect(page.getByRole('checkbox', { name: /Dumbbells/ })).toBeChecked();
+});
+
+test('weekly goals persist and show week-to-date progress', async ({ page }) => {
+  await page.goto('./#/settings');
+  await page.getByLabel('Completed workouts per week').fill('2');
+  await page.getByLabel('Logged sets per week').fill('10');
+  await page.getByRole('button', { name: 'Save weekly goals' }).click();
+  await expect(page.getByRole('status')).toHaveText('Weekly goals saved.');
+  await page.goto('./');
+  await expect(page.getByText('Completed workouts:')).toContainText('0 / 2');
+  await expect(page.getByText('Logged sets:')).toContainText('0 / 10');
+  await page.reload();
+  await expect(page.getByText('Completed workouts:')).toContainText('0 / 2');
+  await expect(page.getByText(/scheduled workouts do not count/)).toBeVisible();
 });
 
 test('requests a local backup download and remembers its date', async ({ page }) => {

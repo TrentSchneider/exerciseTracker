@@ -69,14 +69,14 @@ export interface MuscleProgress {
   exercises: { id: string; sets: number }[];
 }
 
-function weekStart(time: number): number {
+export function weekStart(time: number): number {
   const d = new Date(time);
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - d.getDay());
   return d.getTime();
 }
 
-function nextWeek(time: number): number {
+export function nextWeek(time: number): number {
   const d = new Date(time);
   d.setDate(d.getDate() + 7);
   return d.getTime();

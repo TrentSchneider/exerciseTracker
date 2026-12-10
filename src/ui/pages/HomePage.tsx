@@ -13,6 +13,7 @@ export function HomePage() {
   return (
     <section className="stack">
       <h1>Muscle recovery</h1>
+      <p className="hint">This estimate uses logged training and time elapsed, not daily check-ins. It is a training aid, not medical advice.</p>
       {app.active && (
         <div className="card banner">
           <strong>Workout in progress: {app.active.name}</strong>

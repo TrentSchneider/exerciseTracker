@@ -3,10 +3,10 @@ import { SEED_EQUIPMENT, SEED_EXERCISES } from '../data/seed';
 import type { Exercise, Settings } from '../types';
 
 export const DB_NAME = 'workout-tracker';
-export const DB_VERSION = 1;
-export const SCHEMA_VERSION = 1;
+export const DB_VERSION = 2;
+export const SCHEMA_VERSION = 2;
 
-export const DATA_STORES = ['equipment', 'exercises', 'workouts', 'routines', 'plans', 'sessions'] as const;
+export const DATA_STORES = ['equipment', 'exercises', 'workouts', 'routines', 'plans', 'sessions', 'checkIns'] as const;
 export type DataStore = (typeof DATA_STORES)[number];
 export const ALL_STORES = ['settings', ...DATA_STORES] as const;
 
@@ -21,9 +21,12 @@ let dbPromise: Promise<IDBPDatabase> | null = null;
 
 export function getDb(): Promise<IDBPDatabase> {
   dbPromise ??= openDB(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      db.createObjectStore('settings', { keyPath: 'key' });
-      for (const s of DATA_STORES) db.createObjectStore(s, { keyPath: 'id' });
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore('settings', { keyPath: 'key' });
+        for (const s of DATA_STORES.filter((store) => store !== 'checkIns')) db.createObjectStore(s, { keyPath: 'id' });
+      }
+      if (oldVersion < 2) db.createObjectStore('checkIns', { keyPath: 'id' });
     },
   });
   return dbPromise;

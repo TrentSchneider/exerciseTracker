@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { applyRecommendation, recommend } from '../../domain/recommend';
 import { swapCandidates } from '../../domain/generator';
 import { estimateWorkoutMinutes, itemSummary, syncBlockRest } from '../../domain/workout';
@@ -83,6 +83,7 @@ function ItemEditor({ workout, item, onChange, onClose }: {
 export function PreviewPage() {
   const app = useApp();
   const nav = useNavigate();
+  const location = useLocation();
   const { draft, setDraft } = app;
   const [editing, setEditing] = useState<string | null>(null);
   const [date, setDate] = useState(dateKey(new Date()));
@@ -114,6 +115,7 @@ export function PreviewPage() {
   return (
     <section className="stack">
       <h1>Workout overview</h1>
+      {location.state?.checkInAdjusted === true && <p className="hint">Today's check-in capped suggested sets or rounds at 2. This is separate from the recovery estimate; you can edit the workout.</p>}
       <label className="field">
         <span>Name</span>
         <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />

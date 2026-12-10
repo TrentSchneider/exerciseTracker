@@ -3,10 +3,27 @@ import { BACKUP_STATUS_KEY, DEFAULT_SETTINGS, clearAll, getAll, getSetting, init
 import { ImportError, analyzeImport, applyImport, exportData, parseImport } from './exportImport';
 import { session } from '../test/helpers';
 import type { Equipment, Exercise, Session, Workout } from '../types';
+import { openDB } from 'idb';
+import { DB_NAME } from './db';
 
 const workout = (id: string): Workout => ({ id, name: id, items: [], createdAt: 1 });
 
 describe('indexeddb layer', () => {
+  it('upgrades a version 1 database without losing data', async () => {
+    const old = await openDB(DB_NAME, 1, {
+      upgrade(db) {
+        db.createObjectStore('settings', { keyPath: 'key' });
+        for (const store of ['equipment', 'exercises', 'workouts', 'routines', 'plans', 'sessions']) db.createObjectStore(store, { keyPath: 'id' });
+      },
+    });
+    await old.put('workouts', workout('existing'));
+    await old.put('settings', { key: 'settings', value: { ...DEFAULT_SETTINGS, units: 'kg' } });
+    old.close();
+    await initDb();
+    expect(await getAll('workouts')).toEqual([workout('existing')]);
+    expect(await getAll('checkIns')).toEqual([]);
+    expect(await getSetting('settings', DEFAULT_SETTINGS)).toMatchObject({ units: 'kg' });
+  });
   it('seeds equipment, exercises and default settings once', async () => {
     await initDb();
     await initDb();
@@ -63,6 +80,42 @@ describe('indexeddb layer', () => {
 });
 
 describe('export / import', () => {
+  it('backs up check-ins, merges by local date, replaces them, and accepts older backups', async () => {
+    await initDb();
+    await put('checkIns', { id: '2026-01-02', readiness: 2 });
+    await setSetting('settings', { ...DEFAULT_SETTINGS, useCheckInsForSuggestions: true });
+    const file = parseImport(JSON.stringify(await exportData()));
+    await put('checkIns', { id: '2026-01-02', soreness: 5 });
+    await put('checkIns', { id: '2026-01-03', soreness: 2 });
+    expect((await analyzeImport(file)).stores.find((s) => s.store === 'checkIns')).toMatchObject({ overwritten: 1, deleted: 2 });
+    await applyImport(file, 'merge');
+    expect(await getAll('checkIns')).toEqual([{ id: '2026-01-02', readiness: 2 }, { id: '2026-01-03', soreness: 2 }]);
+    expect(await getSetting('settings', DEFAULT_SETTINGS)).toMatchObject({ useCheckInsForSuggestions: true });
+    const legacy = JSON.parse(JSON.stringify(file));
+    legacy.schemaVersion = 1;
+    delete legacy.data.checkIns;
+    delete legacy.data.settings.useCheckInsForSuggestions;
+    await applyImport(parseImport(JSON.stringify(legacy)), 'merge');
+    expect(await getAll('checkIns')).toHaveLength(2);
+    await applyImport(parseImport(JSON.stringify(legacy)), 'replace');
+    expect(await getAll('checkIns')).toEqual([]);
+  });
+
+  it('rejects invalid check-ins and preference values', async () => {
+    await initDb();
+    const file = await exportData();
+    for (const rows of [
+      [{ id: '2026-02-30', readiness: 2 }], [{ id: '2026-01-01' }],
+      [{ id: '2026-01-01', readiness: 0 }], [{ id: '2026-01-01', soreness: '4' }],
+      [{ id: '2026-01-01', soreness: 4 }, { id: '2026-01-01', readiness: 3 }],
+    ]) {
+      file.data.checkIns = rows;
+      expect(() => parseImport(JSON.stringify(file))).toThrow(/check-ins/);
+    }
+    file.data.checkIns = [];
+    file.data.settings = { useCheckInsForSuggestions: 'yes' };
+    expect(() => parseImport(JSON.stringify(file))).toThrow(/preference/);
+  });
   it('keeps local backup status out of exports and preserves it when importing', async () => {
     await initDb();
     await setSetting(BACKUP_STATUS_KEY, { lastExportRequestedAt: 123, reminderDismissedAt: 456 });
@@ -118,6 +171,19 @@ describe('export / import', () => {
     expect(await getSetting('settings', DEFAULT_SETTINGS)).toMatchObject({ progressionGoal: 'strength', largeJumpPercent: 12.5 });
     file.data.settings = { units: 'lb', bodyweightKg: 75, restScale: 1 };
     expect(parseImport(JSON.stringify(file)).data.settings).toEqual(file.data.settings);
+  });
+
+  it('round-trips optional weekly goals and rejects invalid targets', async () => {
+    await initDb();
+    await setSetting('settings', { ...DEFAULT_SETTINGS, weeklyWorkoutGoal: 3, weeklySetGoal: 25 });
+    const file = parseImport(JSON.stringify(await exportData()));
+    await setSetting('settings', DEFAULT_SETTINGS);
+    await applyImport(file, 'replace');
+    expect(await getSetting('settings', DEFAULT_SETTINGS)).toMatchObject({ weeklyWorkoutGoal: 3, weeklySetGoal: 25 });
+    for (const invalid of [0, -1, 1.5, '3', null]) {
+      file.data.settings = { ...DEFAULT_SETTINGS, weeklySetGoal: invalid };
+      expect(() => parseImport(JSON.stringify(file))).toThrow(/Weekly goals/);
+    }
   });
 
   it('warns about overwritten and deleted records', async () => {
