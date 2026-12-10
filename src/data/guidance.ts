@@ -7,7 +7,7 @@ export type PoseKey =
   | 'stepUp' | 'bridge' | 'hipThrust' | 'legCurl' | 'swing' | 'calf' | 'plank' | 'mountainClimber'
   | 'sidePlank' | 'crunch' | 'bicycleCrunch' | 'deadBug' | 'hollowHold' | 'chop' | 'legRaise' | 'run'
   | 'highKnees' | 'bike' | 'rower' | 'jack' | 'jumpRope' | 'shadowBox' | 'skaterHop' | 'cleanPress' | 'boxJump'
-  | 'bandLateral'
+  | 'bandLateral' | 'burpee'
   | 'shrug' | 'hold' | 'birdDog';
 
 export interface Guidance {
@@ -105,7 +105,7 @@ const RAW: Record<string, [PoseKey | null, string, string]> = {
   woodchop: ['chop', 'A rotational core movement.', 'Set a cable high and stand sideways to it | Pull the handle diagonally across your body to your opposite hip | Rotate through your torso and pivot your feet | Return slowly and switch sides'],
   hollow_hold: ['hollowHold', 'A gymnastics core hold.', 'Lie on your back with arms overhead | Lift your shoulders and legs off the floor | Press your lower back into the floor | Hold for the full time'],
   bird_dog: ['birdDog', 'A stability exercise for the core and lower back.', 'Start on hands and knees | Extend one arm and the opposite leg until they are in line with your body | Hold for a second without rotating your hips | Switch sides'],
-  burpee: [null, 'A full-body conditioning move.', 'Stand tall, then squat and place your hands on the floor | Jump or step your feet back to a plank | Do a push-up, then return your feet to your hands | Jump up with your arms overhead'],
+  burpee: ['burpee', 'A full-body conditioning move.', 'Stand tall, then squat and place your hands on the floor | Jump or step your feet back to a plank | Do a push-up, then return your feet to your hands | Jump up with your arms overhead'],
   thruster: ['thruster', 'A squat into an overhead press.', 'Hold dumbbells at your shoulders | Squat down to parallel | Drive up and use the momentum to press the weights overhead | Lower them back to your shoulders and repeat'],
   kb_clean_press: ['cleanPress', 'A kettlebell clean followed by an overhead press.', 'Swing the kettlebell back between your legs | Drive your hips and pull it to the rack position at your shoulder | Press it overhead until your arm is straight | Lower to the rack, then down, and repeat'],
   box_jump: ['boxJump', 'Explosive jump onto a box.', 'Stand facing a sturdy box | Dip into a quarter squat and swing your arms | Jump up and land softly on the box with bent knees | Step down and reset'],

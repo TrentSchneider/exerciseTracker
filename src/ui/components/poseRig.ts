@@ -150,6 +150,10 @@ export const POSES: Record<PoseKey, [Spec, Spec]> = {
     { front: true, ...FRONT_FEET, W: [26, 50], W2: [34, 50], context: { kind: 'band', anchor: [28, FLOOR] } },
     { front: true, ...FRONT_FEET, W: [8, 18], W2: [52, 18], context: { kind: 'band', anchor: [28, FLOOR] } },
   ],
+  burpee: [
+    { front: true, P: [30, 34], F: [24, FLOOR], F2: [36, FLOOR], W: [23, 50], W2: [37, 50] },
+    { front: true, P: [30, 24], F: [24, 39], F2: [36, 39], W: [20, 0], W2: [40, 0] },
+  ],
   frontRaise: [{ bar: true }, { W: [50, 16], bar: true }],
   fly: [
     { front: true, ...FRONT_FEET, W: [10, 22], W2: [50, 22], bar: true },

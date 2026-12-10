@@ -149,11 +149,17 @@ describe('ExerciseGuide visuals', () => {
       expect(pose === null || POSES[pose]).toBeTruthy();
     }
   });
-  it('provides a fallback drawing for every photo-less seed except the unsupported burpee sequence', () => {
+  it('provides a fallback drawing for every photo-less seed', () => {
     for (const exercise of SEED_EXERCISES.filter((item) => !EXERCISE_PHOTO_IDS.has(item.id))) {
-      if (exercise.id === 'burpee') expect(guidanceFor(exercise).pose).toBeNull();
-      else expect(guidanceFor(exercise).pose).not.toBeNull();
+      const { pose } = guidanceFor(exercise);
+      expect(pose).not.toBeNull();
+      expect(POSES[pose!]).toBeDefined();
     }
+  });
+  it('renders start and finish illustrations for burpees', () => {
+    const { container } = render(<ExerciseGuide ex={ex('burpee')} />);
+    expect(container.querySelectorAll('svg.stick')).toHaveLength(2);
+    expect(container.querySelectorAll('img.photo')).toHaveLength(0);
   });
   it('shows photos when available, and falls back to the drawn figure on error', () => {
     const { container } = render(<ExerciseGuide ex={ex('bench_press')} />);
