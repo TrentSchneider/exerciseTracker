@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTheme } from './theme';
-import { ACTIVE_SESSION_KEY, DEFAULT_SETTINGS, deleteSetting, getAll, getSetting, initDb, put, remove, setSetting } from '../db/db';
+import { ACTIVE_SESSION_KEY, BACKUP_STATUS_KEY, DEFAULT_SETTINGS, deleteSetting, getAll, getSetting, initDb, put, remove, setSetting } from '../db/db';
+import type { BackupStatus } from '../domain/backup';
 import { computeMuscleStatus, type MuscleStatus } from '../domain/fatigue';
 import { finishSession, type ActiveSession } from '../domain/session';
 import type { Equipment, Exercise, MuscleId, PlanEntry, Routine, Session, Settings, Workout } from '../types';
@@ -9,6 +10,8 @@ import { uid } from '../domain/units';
 export interface AppState {
   ready: boolean;
   settings: Settings;
+  backupStatus: BackupStatus;
+  updateBackupStatus: (status: BackupStatus) => Promise<void>;
   equipment: Equipment[];
   exercises: Exercise[];
   workouts: Workout[];
@@ -50,6 +53,7 @@ export function useApp(): AppState {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [backupStatus, setBackupStatus] = useState<BackupStatus>({});
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -63,8 +67,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     await initDb();
-    const [s, eq, ex, wo, ro, pl, se, act] = await Promise.all([
+    const [s, backup, eq, ex, wo, ro, pl, se, act] = await Promise.all([
       getSetting<Settings>('settings', DEFAULT_SETTINGS),
+      getSetting<BackupStatus>(BACKUP_STATUS_KEY, {}),
       getAll<Equipment>('equipment'),
       getAll<Exercise>('exercises'),
       getAll<Workout>('workouts'),
@@ -74,6 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getSetting<ActiveSession | null>(ACTIVE_SESSION_KEY, null),
     ]);
     setSettings({ ...DEFAULT_SETTINGS, ...s });
+    setBackupStatus(backup);
     setEquipment(eq);
     setExercises(ex);
     setWorkouts(wo.sort((a, b) => b.createdAt - a.createdAt));
@@ -98,8 +104,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     list.some((x) => x.id === v.id) ? list.map((x) => (x.id === v.id ? v : x)) : [...list, v];
 
   const value: AppState = {
-    ready, settings, equipment, exercises, workouts, routines, plans, sessions, active, draft, status, owned,
+    ready, settings, backupStatus, equipment, exercises, workouts, routines, plans, sessions, active, draft, status, owned,
     exerciseById, reload, setDraft,
+    updateBackupStatus: async (next) => {
+      await setSetting(BACKUP_STATUS_KEY, next);
+      setBackupStatus(next);
+    },
     updateSettings: async (patch) => {
       const next = { ...settings, ...patch };
       await setSetting('settings', next);

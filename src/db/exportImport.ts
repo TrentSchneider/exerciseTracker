@@ -1,4 +1,4 @@
-import { ALL_STORES, DATA_STORES, SCHEMA_VERSION, getDb, initDb, type DataStore } from './db';
+import { ALL_STORES, BACKUP_STATUS_KEY, DATA_STORES, SCHEMA_VERSION, getDb, initDb, type DataStore } from './db';
 
 export const APP_ID = 'workout-tracker-pwa';
 
@@ -91,8 +91,10 @@ export async function applyImport(file: ExportFile, mode: 'replace' | 'merge'): 
   const db = await getDb();
   const tx = db.transaction([...ALL_STORES], 'readwrite');
   if (mode === 'replace') {
+    const backupStatus = await tx.objectStore('settings').get(BACKUP_STATUS_KEY);
     for (const s of DATA_STORES) await tx.objectStore(s).clear();
     await tx.objectStore('settings').clear();
+    if (backupStatus) await tx.objectStore('settings').put(backupStatus);
   }
   for (const s of DATA_STORES) for (const row of file.data[s]) await tx.objectStore(s).put(row);
   if (file.data.settings) await tx.objectStore('settings').put({ key: 'settings', value: file.data.settings });

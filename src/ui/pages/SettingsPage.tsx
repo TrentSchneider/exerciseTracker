@@ -17,15 +17,35 @@ export function SettingsPage() {
   const isCustomJump = customJump || ![5, 10, 15, 20].includes(jumpPercent);
 
   const doExport = async () => {
-    const data = await exportData();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `workout-tracker-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setMsg('Export downloaded.');
+    setMsg('');
     setError('');
+    let url: string | undefined;
+    try {
+      const data = await exportData();
+      url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `workout-tracker-${data.exportedAt.slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      try {
+        a.click();
+      } finally {
+        a.remove();
+      }
+      const requestedUrl = url;
+      window.setTimeout(() => URL.revokeObjectURL(requestedUrl), 60_000);
+      url = undefined;
+      try {
+        await app.updateBackupStatus({ lastExportRequestedAt: Date.parse(data.exportedAt) });
+      } catch {
+        setError('Export requested, but the backup date could not be saved. Check your downloads and try again.');
+        return;
+      }
+      setMsg('Export requested. Check your downloads to make sure the file was saved.');
+    } catch {
+      if (url) URL.revokeObjectURL(url);
+      setError('Could not request an export. Please try again.');
+    }
   };
 
   const onFile = async (f: File | undefined) => {
@@ -122,6 +142,9 @@ export function SettingsPage() {
       <div className="card stack">
         <h2>Backup</h2>
         <p className="muted">All data lives in this browser's IndexedDB. Export regularly — clearing site data deletes it.</p>
+        <p>Last export requested: {typeof app.backupStatus.lastExportRequestedAt === 'number' && Number.isFinite(app.backupStatus.lastExportRequestedAt)
+          ? new Date(app.backupStatus.lastExportRequestedAt).toLocaleString() : 'Never'}</p>
+        <p className="hint">Your browser cannot confirm that a download was saved. Check your downloads and keep the file somewhere safe. The reminder is based on the request date, not changes since the export.</p>
         <div className="row wrap">
           <button type="button" onClick={doExport}>Export data</button>
           <label className="button">

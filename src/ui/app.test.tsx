@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_SETTINGS, getAll, initDb, put, getSetting } from '../db/db';
+import { BACKUP_STATUS_KEY, DEFAULT_SETTINGS, getAll, initDb, put, getSetting, setSetting } from '../db/db';
 import { exportData } from '../db/exportImport';
 import { DAY, session } from '../test/helpers';
 import { go, ownEquipment, renderApp } from '../test/ui';
@@ -282,10 +282,28 @@ describe('settings', () => {
     (URL as any).revokeObjectURL = vi.fn();
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const user = await renderApp('/settings');
+    expect(screen.getByText('Last export requested: Never')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Export data' }));
-    expect(await screen.findByText('Export downloaded.')).toBeInTheDocument();
+    expect(await screen.findByText(/Export requested\. Check your downloads/)).toBeInTheDocument();
     expect(createUrl).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
+    const status = await getSetting<{ lastExportRequestedAt: number }>(BACKUP_STATUS_KEY, { lastExportRequestedAt: 0 });
+    expect(status.lastExportRequestedAt).toBeGreaterThan(0);
+    expect(screen.getByText(`Last export requested: ${new Date(status.lastExportRequestedAt).toLocaleString()}`)).toBeInTheDocument();
+  });
+
+  it('keeps the previous export date and reports a download request failure', async () => {
+    await initDb();
+    await setSetting(BACKUP_STATUS_KEY, { lastExportRequestedAt: 123 });
+    (URL as any).createObjectURL = vi.fn(() => 'blob:x');
+    (URL as any).revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { throw new Error('blocked'); });
+    const user = await renderApp('/settings');
+    await user.click(screen.getByRole('button', { name: 'Export data' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not request an export');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(await getSetting(BACKUP_STATUS_KEY, {})).toEqual({ lastExportRequestedAt: 123 });
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
   });
 
   async function importFile(user: Awaited<ReturnType<typeof renderApp>>, content: string) {

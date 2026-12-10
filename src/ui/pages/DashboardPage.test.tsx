@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderApp } from '../../test/ui';
-import { getSetting } from '../../db/db';
+import { BACKUP_STATUS_KEY, getSetting, initDb, put } from '../../db/db';
+import { session } from '../../test/helpers';
 
 describe('home dashboard', () => {
   it('shows dashboard cards and a welcome card that can be dismissed, persisted, and restored', async () => {
@@ -32,5 +33,21 @@ describe('home dashboard', () => {
     const user = await renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Recovery' }));
     expect(await screen.findByRole('heading', { name: 'Muscle recovery' })).toBeInTheDocument();
+  });
+
+  it('snoozes the backup reminder across navigation and links to backup settings', async () => {
+    await initDb();
+    await put('sessions', session('bench_press', [{}]));
+    const user = await renderApp('/');
+    expect(screen.getByRole('heading', { name: 'Consider a backup' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Backup settings' })).toHaveAttribute('href', '#/settings');
+    await user.click(screen.getByRole('button', { name: 'Remind me in 7 days' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Consider a backup' })).not.toBeInTheDocument());
+    expect(await getSetting<{ reminderDismissedAt: number }>(BACKUP_STATUS_KEY, { reminderDismissedAt: 0 })).toMatchObject({
+      reminderDismissedAt: expect.any(Number),
+    });
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    expect(screen.queryByRole('heading', { name: 'Consider a backup' })).not.toBeInTheDocument();
   });
 });

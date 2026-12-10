@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { generateWorkout } from '../../domain/generator';
+import { shouldRemindBackup } from '../../domain/backup';
 import { agenda, generateForRoutineDay } from '../../domain/planner';
 import { dateKey, formatDuration } from '../../domain/units';
 import { refreshRecommendations } from '../../domain/workout';
@@ -19,6 +20,7 @@ export function DashboardPage() {
   const nav = useNavigate();
   const [guide, setGuide] = useState(false);
   const [note, setNote] = useState('');
+  const [backupError, setBackupError] = useState('');
   const today = dateKey(new Date());
   const days = agenda(new Date(), 8, app.plans, app.routines);
   const [todayAgenda, ...rest] = days;
@@ -55,6 +57,18 @@ export function DashboardPage() {
   const weekSessions = app.sessions.filter((s) => s.completedAt >= weekAgo);
   const last = [...app.sessions].sort((a, b) => b.completedAt - a.completedAt)[0];
   const weekSets = weekSessions.reduce((t, s) => t + s.exercises.filter((e) => !e.skipped).reduce((n, e) => n + e.sets.length, 0), 0);
+  const hasBackupData = !!(app.sessions.length || app.workouts.length || app.routines.length || app.plans.length ||
+    app.active || app.exercises.some((e) => e.custom) || app.equipment.some((e) => e.custom || e.owned || e.weightOptionsKg?.length));
+  const showBackupReminder = shouldRemindBackup(app.backupStatus, hasBackupData, Date.now());
+
+  const dismissBackupReminder = async () => {
+    try {
+      await app.updateBackupStatus({ ...app.backupStatus, reminderDismissedAt: Date.now() });
+      setBackupError('');
+    } catch {
+      setBackupError('Could not dismiss the backup reminder. Please try again.');
+    }
+  };
 
   return (
     <section className="stack dashboard">
@@ -81,6 +95,18 @@ export function DashboardPage() {
         <div className="card banner">
           <strong>Workout in progress: {app.active.name}</strong>
           <Link className="button primary" to="/workout">Resume</Link>
+        </div>
+      )}
+
+      {showBackupReminder && (
+        <div className="card stack" aria-labelledby="backup-reminder">
+          <h2 id="backup-reminder">Consider a backup</h2>
+          <p className="muted">Your local data may not have a recent backup. Export a copy in Settings to keep it safe.</p>
+          <div className="row wrap">
+            <Link className="button" to="/settings">Backup settings</Link>
+            <button type="button" onClick={dismissBackupReminder}>Remind me in 7 days</button>
+          </div>
+          {backupError && <p role="alert" className="error">{backupError}</p>}
         </div>
       )}
 

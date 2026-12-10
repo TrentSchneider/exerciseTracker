@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   progressionGoal: 'balanced', largeJumpPercent: 10,
 };
 export const ACTIVE_SESSION_KEY = 'activeSession';
+export const BACKUP_STATUS_KEY = 'backupStatus';
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 

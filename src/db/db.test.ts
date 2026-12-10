@@ -1,5 +1,5 @@
 import { SEED_EQUIPMENT, SEED_EXERCISES } from '../data/seed';
-import { DEFAULT_SETTINGS, clearAll, getAll, getSetting, initDb, put, remove, setSetting } from './db';
+import { BACKUP_STATUS_KEY, DEFAULT_SETTINGS, clearAll, getAll, getSetting, initDb, put, remove, setSetting } from './db';
 import { ImportError, analyzeImport, applyImport, exportData, parseImport } from './exportImport';
 import { session } from '../test/helpers';
 import type { Equipment, Exercise, Session, Workout } from '../types';
@@ -63,6 +63,18 @@ describe('indexeddb layer', () => {
 });
 
 describe('export / import', () => {
+  it('keeps local backup status out of exports and preserves it when importing', async () => {
+    await initDb();
+    await setSetting(BACKUP_STATUS_KEY, { lastExportRequestedAt: 123, reminderDismissedAt: 456 });
+    const file = await exportData();
+    expect(file.data.settings).toEqual(DEFAULT_SETTINGS);
+    expect(file.data).not.toHaveProperty(BACKUP_STATUS_KEY);
+    for (const mode of ['merge', 'replace'] as const) {
+      await applyImport(file, mode);
+      expect(await getSetting(BACKUP_STATUS_KEY, {})).toEqual({ lastExportRequestedAt: 123, reminderDismissedAt: 456 });
+    }
+  });
+
   it('exports every data store plus settings', async () => {
     await initDb();
     await put('workouts', workout('w1'));

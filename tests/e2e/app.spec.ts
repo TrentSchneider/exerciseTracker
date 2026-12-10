@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test('loads, shows body diagram, and runs a suggested workout end to end', async ({ page }) => {
   await page.goto('./');
@@ -88,6 +89,30 @@ test('persists data in IndexedDB across reloads', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: /Dumbbells/ })).toBeChecked();
   await page.reload();
   await expect(page.getByRole('checkbox', { name: /Dumbbells/ })).toBeChecked();
+});
+
+test('requests a local backup download and remembers its date', async ({ page }) => {
+  await page.goto('./#/equipment');
+  await page.getByRole('checkbox', { name: /Dumbbells/ }).click();
+  await expect(page.getByRole('checkbox', { name: /Dumbbells/ })).toBeChecked();
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Consider a backup' })).toBeVisible();
+  await page.getByRole('link', { name: 'Backup settings' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export data' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^workout-tracker-\d{4}-\d{2}-\d{2}\.json$/);
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  const file = JSON.parse(await readFile(path!, 'utf8'));
+  expect(file.app).toBe('workout-tracker-pwa');
+  expect(file.data.equipment.some((item: { id: string; owned: boolean }) => item.id === 'dumbbell' && item.owned)).toBe(true);
+  await expect(page.getByText(/Export requested\. Check your downloads/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Last export requested: Never')).toHaveCount(0);
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Consider a backup' })).toHaveCount(0);
 });
 
 test('layout has no horizontal overflow', async ({ page }) => {
